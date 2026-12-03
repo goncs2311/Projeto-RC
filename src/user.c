@@ -11,7 +11,7 @@ int main(int argc, char *argv[]) {
     char tcpport[6] = "";
     int opt;
 
-    // Leitura dos argumentos: ./user -m peerport [-n DSIP] [-p DSport]
+    // read arguments: ./user -m peerport [-n DSIP] [-p DSport]
     while ((opt = getopt(argc, argv, "m:n:p:")) != -1) {
         switch (opt) {
             case 'm':
@@ -24,14 +24,14 @@ int main(int argc, char *argv[]) {
                 break;
             case 'n':
                 if (strlen(optarg) >= sizeof(dsip)) {
-                    fprintf(stderr, "DSIP argument is too long.\n");
+                    fprintf(stderr, "Invalid DSIP. Must be a valid IP address.\n");
                     exit(1);
                 }
                 strncpy(dsip, optarg, sizeof(dsip) - 1);
                 break;
             case 'p':
-                if (strlen(optarg) >= sizeof(dsip)) {
-                    fprintf(stderr, "DSIP argument is too long.\n");
+                if (!valid_port(optarg) ||strlen(optarg) >= sizeof(dsport)) {
+                    fprintf(stderr, "Invalid DS port. Must be between 1 and 65535.\n");
                     exit(1);
                 }
                 strncpy(dsport, optarg, sizeof(dsport) - 1);
@@ -56,7 +56,6 @@ int main(int argc, char *argv[]) {
     char input[128];
     char command[20]; 
     char uid[10];
-    char uid_peer[10] = "";
     char password[20];
     char filename[128];
     char label[21];
@@ -73,7 +72,7 @@ int main(int argc, char *argv[]) {
     }
 
     int tcp_fd = open_tcp_server(tcpport);
-    fprintf(stderr, "TCP socket opened on port %s\n", tcpport);
+
     if (tcp_fd < 0) {
         fprintf(stderr, "Error opening TCP socket on port %s\n", tcpport);
         close(fd);
@@ -100,7 +99,7 @@ int main(int argc, char *argv[]) {
             break;
         }
 
-        // verificar se existem comandos do user
+        // verify if there are incoming commands from the user
         if (FD_ISSET(STDIN_FILENO, &readfds)) {
 
             if (fgets(input, sizeof(input), stdin) == NULL) break;
@@ -130,15 +129,16 @@ int main(int argc, char *argv[]) {
             } else if (strcmp(command, "list") == 0) {
                 handle_list(dsip, dsport, &fd);
             } else if (strcmp(command, "versions") == 0) {
-                handle_versions(input, filename, dsip, dsport, uid_peer);
+                char temp_uid[10] = "";
+                handle_versions(input, filename, dsip, dsport, temp_uid, true);
             } else if (strcmp(command, "get") == 0) {
-                handle_get(input, filename, uid_peer, dsip, dsport, &fd);
+                handle_get(input, filename, dsip, dsport, &fd, &session_state);
             } else {
                 printf("Unknown command. Available commands: login, logout, unregister, exit, publish, remove, list, versions, get\n");
             }
         }
 
-        // verificar se existem pedidos de outros peers
+        // verify if there are incoming connections from peers
         if (FD_ISSET(tcp_fd, &readfds)) {
             int new_peer_fd = accept(tcp_fd, NULL, NULL);
 

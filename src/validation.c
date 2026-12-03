@@ -48,7 +48,7 @@ int valid_password(const char *password) {
         return 0;
     }
 
-    // Only letters, digits, '-' and '_'
+    // Only letters, digits
     for (int i = 0; i < 8; i++) {
         if (!is_ascii_alnum((unsigned char)password[i])) {
             return 0;

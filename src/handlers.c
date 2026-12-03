@@ -1,6 +1,8 @@
 #include "includes.h"
 
-void handle_login(const char *input, char *uid, char *password, const char *tcpport, const char *dsip, const char *dsport, int *session_state, int *fd) {
+void handle_login(const char *input, char *uid, char *password, const char *tcpport, const char *dsip, const char *dsport,
+    int *session_state, int *fd) {
+
     char new_uid[10];
     char new_password[20];
     char msg[128];
@@ -27,6 +29,7 @@ void handle_login(const char *input, char *uid, char *password, const char *tcpp
         return;
     }
 
+    // Protocol: LIN UID password tcpport
     snprintf(msg, sizeof(msg), "LIN %s %s %s\n", new_uid, new_password, tcpport);
 
     if (send_receive_udp(fd, dsip, dsport, msg, response, sizeof(response)) == 0) {
@@ -45,11 +48,14 @@ void handle_login(const char *input, char *uid, char *password, const char *tcpp
         } else if (strcmp(response, "RLI ERR\n") == 0) {
             printf("Syntax error in login.\n");
             printf("Usage: login <uid> <password>\n");
+        } else {
+            fprintf(stderr, "Invalid response from DS.\n");
         }
     }
 }
 
 void handle_logout(const char *uid, const char *password, const char *dsip, const char *dsport, int *session_state, int *fd) {
+
     char msg[128];
     char response[128];
 
@@ -58,7 +64,7 @@ void handle_logout(const char *uid, const char *password, const char *dsip, cons
         return;
     }
     
-    // Protocolo: LOU UID password
+    // Protocol: LOU UID password
     snprintf(msg, sizeof(msg), "LOU %s %s\n", uid, password);         
     
     if (send_receive_udp(fd, dsip, dsport, msg, response, sizeof(response)) == 0) {
@@ -74,11 +80,14 @@ void handle_logout(const char *uid, const char *password, const char *dsip, cons
         } else if (strcmp(response, "RLO ERR\n") == 0) {
             printf("Sintax error in logout.\n");
             printf("Usage: logout\n");
+        } else {
+            fprintf(stderr, "Invalid response from DS.\n");
         }
     }
 }
 
 void handle_unregister(const char *uid, const char *password, const char *dsip, const char *dsport, int *session_state, int *fd) {
+
     char msg[128];
     char response[128];
 
@@ -87,6 +96,7 @@ void handle_unregister(const char *uid, const char *password, const char *dsip, 
         return;
     }
 
+    // Protocol: UNR UID password
     snprintf(msg, sizeof(msg), "UNR %s %s\n", uid, password);
 
     if (send_receive_udp(fd, dsip, dsport, msg, response, sizeof(response)) == 0) {
@@ -102,11 +112,15 @@ void handle_unregister(const char *uid, const char *password, const char *dsip, 
         } else if (strcmp(response, "RUR ERR\n") == 0) {
             printf("Sintax error in unregister.\n");
             printf("Usage: unregister\n");
+        } else {
+            fprintf(stderr, "Invalid response from DS.\n");
         }
     }
 }
 
-void handle_publish(const char *input, const char *uid, const char *password, char *filename, char *label, const char *dsip, const char *dsport, int *session_state, int *fd) {
+void handle_publish(const char *input, const char *uid, const char *password, char *filename, char *label, const char *dsip,
+    const char *dsport, int *session_state, int *fd) {
+    
     char msg[512];
     char response[128];
     char extra[2];
@@ -152,7 +166,10 @@ void handle_publish(const char *input, const char *uid, const char *password, ch
         return;
     }
 
-    fclose(file);
+    if (fclose(file) != 0) {
+        perror("fclose");
+        return;
+    }
 
     // Check file size
     if (fsize > 10000000) {
@@ -165,6 +182,7 @@ void handle_publish(const char *input, const char *uid, const char *password, ch
         return;
     }
 
+    // Protocol: PUB UID password filename fsize label
     snprintf(msg, sizeof(msg), "PUB %s %s %s %ld %s\n", uid, password, filename, fsize, label);
 
     if (send_receive_udp(fd, dsip, dsport, msg, response, sizeof(response)) == 0) {
@@ -181,11 +199,15 @@ void handle_publish(const char *input, const char *uid, const char *password, ch
         } else if (strcmp(response, "RPB ERR\n") == 0) {
             printf("Syntax error in publish.\n");
             printf("Usage: publish <filename> <label>\n");
+        } else {
+            fprintf(stderr, "Invalid response from DS.\n");
         }
     }
 }
 
-void handle_remove(const char *input, const char *uid, const char *password, char *filename, const char *dsip, const char *dsport, int *session_state, int *fd) {
+void handle_remove(const char *input, const char *uid, const char *password, char *filename, const char *dsip, const char *dsport,
+    int *session_state, int *fd) {
+    
     char msg[512];
     char response[128];
     char extra[2];
@@ -201,11 +223,13 @@ void handle_remove(const char *input, const char *uid, const char *password, cha
         return;
     }
 
+    // Check if user is logged in
     if (*session_state == LOGGED_OUT) {
         printf("User not logged in.\n");
         return;
     }
 
+    // Protocol: REM UID password filename
     snprintf(msg, sizeof(msg), "REM %s %s %s\n", uid, password, filename);
 
     if (send_receive_udp(fd, dsip, dsport, msg, response, sizeof(response)) == 0) {
@@ -222,14 +246,18 @@ void handle_remove(const char *input, const char *uid, const char *password, cha
         } else if (strcmp(response, "RRM ERR\n") == 0) {
             printf("Syntax error in remove.\n");
             printf("Usage: remove <filename>\n");
+        } else {
+            fprintf(stderr, "Invalid response from DS.\n");
         }
     }
 }
 
 void handle_list(const char *dsip, const char *dsport, int *fd) {
+    
     char msg[128];
     char response[2024];
 
+    // Protocol: LST
     snprintf(msg, sizeof(msg), "LST\n");
 
     if (send_receive_udp(fd, dsip, dsport, msg, response, sizeof(response)) == 0) {
@@ -250,11 +278,14 @@ void handle_list(const char *dsip, const char *dsport, int *fd) {
         } else if (strcmp(response, "RLS ERR\n") == 0) {
             printf("Syntax error in list.\n");
             printf("Usage: list\n");
+        } else {
+            fprintf(stderr, "Invalid response from DS.\n");
         }
     }
 }
 
-void handle_versions(const char *input, char *filename, const char *dsip, const char *dsport, char *uid_peer) {
+void handle_versions(const char *input, char *filename, const char *dsip, const char *dsport, char *uid_peer, bool show) {
+    
     char msg[512];
     char response[8192];
     char extra[2];
@@ -266,11 +297,13 @@ void handle_versions(const char *input, char *filename, const char *dsip, const 
         return;
     }
 
+    // Validate filename
     if (!valid_filename(filename)) {
         printf("Invalid filename.\n");
         return;
     }
 
+    // Protocol: VRS filename
     snprintf(msg, sizeof(msg), "VRS %s\n", filename);
 
     if (send_receive_tcp(dsip, dsport, msg, response, sizeof(response)) == 0) {
@@ -278,8 +311,10 @@ void handle_versions(const char *input, char *filename, const char *dsip, const 
             char *versions = response + 7;
             char *token = strtok(versions, " \n");
 
-            printf("%-8s %-10s %-12s %-22s %s\n",
-                "UID", "FSize", "Label", "Publication Time", "Status");
+            if (show) {
+                printf("%-8s %-10s %-12s %-22s %s\n",
+                    "UID", "FSize", "Label", "Publication Time", "Status");
+            }
 
             bool uid_peer_not_set = true;
 
@@ -296,8 +331,10 @@ void handle_versions(const char *input, char *filename, const char *dsip, const 
                     break;
                 }
 
-                printf("%-8s %-10s %-12s %-22s %s\n",
-                    uid, fsize, label, publication_time, availability);
+                if (show) {
+                    printf("%-8s %-10s %-12s %-22s %s\n",
+                        uid, fsize, label, publication_time, availability);
+                }
 
                 if (uid_peer_not_set && strcmp(availability, "AVL") == 0) {
                     strncpy(uid_peer, uid, 9);
@@ -307,53 +344,59 @@ void handle_versions(const char *input, char *filename, const char *dsip, const 
 
                 token = strtok(NULL, " \n");
             }
-
-            if (uid_peer[0] != '\0') {
-                printf("Peer UID for file %s: %s\n", filename, uid_peer);
-            }
-            else{
-                printf("No peer available for file %s.\n", filename);
-            }
         } else if (strcmp(response, "RVR NOK\n") == 0) {
             printf("No peer available for such resource: %s.\n", filename);
         } else if (strcmp(response, "RVR ERR\n") == 0) {
             printf("Syntax error in versions.\n");
             printf("Usage: versions <filename>\n");
+        } else {
+            fprintf(stderr, "Invalid response from DS.\n");
         }
     }
 }
 
-void handle_get(const char *input, char *filename, const char *uid_peer, const char *dsip, const char *dsport, int *fd) {
+void handle_get(const char *input, char *filename, const char *dsip, const char *dsport, int *fd, int *session_state) {
+    
     char msg[512];
     char response[512];
     char extra[2];
+    char uid_peer[10];
 
     if (sscanf(input, "%*s %127s %1s", filename, extra) != 1) {
         printf("Syntax error in get.\n");
         return;
     }
 
+    if(session_state == LOGGED_OUT) {
+        printf("User not logged in.\n");
+        return;
+    }
+
+    // Validate filename
     if (!valid_filename(filename)) {
         printf("Invalid filename.\n");
         return;
     }
 
-    if (strlen(uid_peer) == 0) {
-        printf("Please enter versions of the file %s command to get the peer UID.\n", filename);
+    // Find an available peer for this file
+    handle_versions(input, filename, dsip, dsport, uid_peer, false);
+
+    if (uid_peer[0] == '\0') {
+        printf("No available peer found for %s.\n", filename);
         return;
     }
 
+    // Protocol: WHR filename uid_peer
     snprintf(msg, sizeof(msg), "WHR %s %s\n", filename, uid_peer);
 
     if(send_receive_udp(fd, dsip, dsport, msg, response, sizeof(response)) == 0) {
         if (strncmp(response, "RWH OK ", 7) == 0) {
             char *peer_ip = strtok(response + 7, " \n");
             char *peer_port = strtok(NULL, " \n");
+            char *extra_field = strtok(NULL, " \n");
 
-            if (peer_ip != NULL && peer_port != NULL) {
+            if (peer_ip != NULL && peer_port != NULL && extra_field == NULL) {
                 printf("Peer found: %s:%s\n", peer_ip, peer_port);
-
-                snprintf(msg, sizeof(msg), "GET %s\n", filename);
 
                 long file_size = 0;
                 
@@ -361,7 +404,6 @@ void handle_get(const char *input, char *filename, const char *uid_peer, const c
                     printf("File downloaded successfully: %s (%ld bytes)\n", filename, file_size);
                 } else {
                     printf("Failed to download file: %s\n", filename);
-                    
                 }
             } else {
                 printf("No peer available for such resource: %s.\n", filename);
@@ -376,6 +418,7 @@ void handle_get(const char *input, char *filename, const char *uid_peer, const c
 }
 
 void handle_peer_request(int new_peer_fd, const char *uid, const char *dsip, const char *dsport, int *fd, int *session_state) {
+    
     char request[128];
     char filename[128];
     char extra[2];
@@ -423,5 +466,4 @@ void handle_peer_request(int new_peer_fd, const char *uid, const char *dsip, con
     } else {
         printf("File %s sent to peer successfully.\n", filename);
     }
-    
 }

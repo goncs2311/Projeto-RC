@@ -135,7 +135,6 @@ int set_socket_timeout(int fd) {
     return 0;
 }
 
-
 int download_file(const char *peer_ip, const char *peer_port, const char *filename, long *file_size) {
     int fd, errcode;
     struct addrinfo hints, *res;
@@ -366,15 +365,13 @@ int send_receive_udp(int *fd, const char* dsip, const char* dsport, const char* 
     int errcode;
     ssize_t n;
     socklen_t addrlen;
-    struct addrinfo hints, *res;    // hints are the address info from the user, res is the address info from the server
-    struct sockaddr_in addr;    // address from whoever sent the message (server or client)
+    struct addrinfo hints, *res;    
+    struct sockaddr_in addr;    
 
-    // setting up the hints for getaddrinfo
     memset(&hints, 0, sizeof(hints));
     hints.ai_family=AF_INET;
     hints.ai_socktype=SOCK_DGRAM;
 
-    //getting the server address
     errcode=getaddrinfo(dsip, dsport, &hints, &res);
     if (errcode!=0) {
         printf("erro a obter o endereço do servidor.\n");
@@ -399,14 +396,11 @@ int send_receive_udp(int *fd, const char* dsip, const char* dsport, const char* 
         } else {
             perror("recvfrom");
         }
-
         freeaddrinfo(res);
         return -1;
     }
 
-    if (addr.sin_addr.s_addr !=
-        ((struct sockaddr_in *)res->ai_addr)->sin_addr.s_addr ||
-        addr.sin_port !=
+    if (addr.sin_addr.s_addr != ((struct sockaddr_in *)res->ai_addr)->sin_addr.s_addr || addr.sin_port !=
         ((struct sockaddr_in *)res->ai_addr)->sin_port) {
 
         fprintf(stderr, "Response received from an unexpected address.\n");
@@ -415,9 +409,7 @@ int send_receive_udp(int *fd, const char* dsip, const char* dsport, const char* 
     }
 
     response[n] = '\0';
-
     freeaddrinfo(res);
-
     return 0;
 }
 
@@ -425,7 +417,7 @@ int send_receive_udp(int *fd, const char* dsip, const char* dsport, const char* 
 int send_receive_tcp(const char* dsip, const char* dsport, const char* message, char* response, size_t response_size) {
     int fd, errcode;
     ssize_t n;
-    struct addrinfo hints, *res;    // hints are the address info from the user, res is the address info from the server
+    struct addrinfo hints, *res;
 
     fd = socket(AF_INET, SOCK_STREAM, 0);
     if (fd == -1) {
@@ -481,10 +473,8 @@ int send_receive_tcp(const char* dsip, const char* dsport, const char* message, 
     }
 
     response[n] = '\0';
-
     freeaddrinfo(res);
     close(fd);
-
     return 0;
 }
 
@@ -503,8 +493,7 @@ int open_tcp_server(const char* tcpport) {
     // Allow reuse of the address
     int reuse = 1;
 
-    if (setsockopt(fd, SOL_SOCKET, SO_REUSEADDR,
-                   &reuse, sizeof(reuse)) == -1) {
+    if (setsockopt(fd, SOL_SOCKET, SO_REUSEADDR, &reuse, sizeof(reuse)) == -1) {
         perror("setsockopt");
         close(fd);
         return -1;
