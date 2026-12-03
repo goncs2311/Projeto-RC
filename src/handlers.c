@@ -367,7 +367,7 @@ void handle_get(const char *input, char *filename, const char *dsip, const char 
         return;
     }
 
-    if(session_state == LOGGED_OUT) {
+    if(*session_state == LOGGED_OUT) {
         printf("User not logged in.\n");
         return;
     }
