@@ -404,6 +404,16 @@ int send_receive_udp(int *fd, const char* dsip, const char* dsport, const char* 
         return -1;
     }
 
+    if (addr.sin_addr.s_addr !=
+        ((struct sockaddr_in *)res->ai_addr)->sin_addr.s_addr ||
+        addr.sin_port !=
+        ((struct sockaddr_in *)res->ai_addr)->sin_port) {
+
+        fprintf(stderr, "Response received from an unexpected address.\n");
+        freeaddrinfo(res);
+        return -1;
+    }
+
     response[n] = '\0';
 
     freeaddrinfo(res);
@@ -604,7 +614,10 @@ int send_file_to_peer(int new_peer_fd, const char *filename) {
         remaining -= bytes_read;
     }
 
-    fclose(file);
+    if (fclose(file) != 0) {
+        perror("fclose");
+        return -1;
+    }
 
     // Send final newline
     if (write_all(new_peer_fd, "\n", 1) < 0)

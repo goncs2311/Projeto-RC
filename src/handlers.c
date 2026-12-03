@@ -30,19 +30,19 @@ void handle_login(const char *input, char *uid, char *password, const char *tcpp
     snprintf(msg, sizeof(msg), "LIN %s %s %s\n", new_uid, new_password, tcpport);
 
     if (send_receive_udp(fd, dsip, dsport, msg, response, sizeof(response)) == 0) {
-        if (strncmp(response, "RLI OK", 6) == 0) {
+        if (strcmp(response, "RLI OK\n") == 0) {
             *session_state = LOGGED_IN;
             strcpy(uid, new_uid);
             strcpy(password, new_password);
             printf("Successful login.\n");
-        } else if (strncmp(response, "RLI NOK", 7) == 0) {
+        } else if (strcmp(response, "RLI NOK\n") == 0) {
             printf("Incorrect login attempt.\n");
-        } else if (strncmp(response, "RLI REG", 7) == 0) {
+        } else if (strcmp(response, "RLI REG\n") == 0) {
             *session_state = LOGGED_IN;
             strcpy(uid, new_uid);
             strcpy(password, new_password);
             printf("New user registered.\n");
-        } else if (strncmp(response, "RLI ERR", 7) == 0) {
+        } else if (strcmp(response, "RLI ERR\n") == 0) {
             printf("Syntax error in login.\n");
             printf("Usage: login <uid> <password>\n");
         }
@@ -62,16 +62,16 @@ void handle_logout(const char *uid, const char *password, const char *dsip, cons
     snprintf(msg, sizeof(msg), "LOU %s %s\n", uid, password);         
     
     if (send_receive_udp(fd, dsip, dsport, msg, response, sizeof(response)) == 0) {
-        if (strncmp(response, "RLO OK", 6) == 0) {
+        if (strcmp(response, "RLO OK\n") == 0) {
             *session_state = LOGGED_OUT;
             printf("Successful logout.\n");
-        } else if (strncmp(response, "RLO NLG", 7) == 0) {
+        } else if (strcmp(response, "RLO NLG\n") == 0) {
             printf("User not logged in.\n");
-        } else if (strncmp(response, "RLO WRP", 7) == 0) {
+        } else if (strcmp(response, "RLO WRP\n") == 0) {
             printf("Incorrect password.\n");
-        } else if (strncmp(response, "RLO UNR", 7) == 0) {
+        } else if (strcmp(response, "RLO UNR\n") == 0) {
             printf("User not registered.\n");
-        } else if (strncmp(response, "RLO ERR", 7) == 0) {
+        } else if (strcmp(response, "RLO ERR\n") == 0) {
             printf("Sintax error in logout.\n");
             printf("Usage: logout\n");
         }
@@ -82,24 +82,24 @@ void handle_unregister(const char *uid, const char *password, const char *dsip, 
     char msg[128];
     char response[128];
 
-    snprintf(msg, sizeof(msg), "UNR %s %s\n", uid, password);
-
     if (*session_state == LOGGED_OUT) {
         printf("User not logged in.\n");
         return;
     }
 
+    snprintf(msg, sizeof(msg), "UNR %s %s\n", uid, password);
+
     if (send_receive_udp(fd, dsip, dsport, msg, response, sizeof(response)) == 0) {
-        if (strncmp(response, "RUR OK", 6) == 0) {
+        if (strcmp(response, "RUR OK\n") == 0) {
             *session_state = LOGGED_OUT;
             printf("Successful unregister.\n");
-        } else if (strncmp(response, "RUR NOK", 7) == 0) {
+        } else if (strcmp(response, "RUR NOK\n") == 0) {
             printf("User not logged in.\n");
-        } else if (strncmp(response, "RUR UNR", 7) == 0) {
+        } else if (strcmp(response, "RUR UNR\n") == 0) {
             printf("Unknown user.\n");
-        } else if (strncmp(response, "RUR WRP", 7) == 0) {
+        } else if (strcmp(response, "RUR WRP\n") == 0) {
             printf("Incorrect unregister attempt.\n");
-        } else if (strncmp(response, "RUR ERR", 7) == 0) {
+        } else if (strcmp(response, "RUR ERR\n") == 0) {
             printf("Sintax error in unregister.\n");
             printf("Usage: unregister\n");
         }
@@ -112,7 +112,7 @@ void handle_publish(const char *input, const char *uid, const char *password, ch
     char extra[2];
     FILE *file;
 
-    if (sscanf(input, "%*s %127s %127s %1s", filename, label, extra) != 2) {
+    if (sscanf(input, "%*s %127s %20s %1s", filename, label, extra) != 2) {
         printf("Syntax error in publish.\n");
         return;
     }
@@ -138,11 +138,23 @@ void handle_publish(const char *input, const char *uid, const char *password, ch
     }
 
     // get file size
-    fseek(file, 0, SEEK_END);
+    if (fseek(file, 0, SEEK_END) != 0) {
+        printf("Could not determine file size.\n");
+        fclose(file);
+        return;
+    }
+
     long fsize = ftell(file);
+
+    if (fsize < 0) {
+        printf("Could not determine file size.\n");
+        fclose(file);
+        return;
+    }
+
     fclose(file);
 
-    //check file size
+    // Check file size
     if (fsize > 10000000) {
         printf("File is too long.\n");
         return;
@@ -156,17 +168,17 @@ void handle_publish(const char *input, const char *uid, const char *password, ch
     snprintf(msg, sizeof(msg), "PUB %s %s %s %ld %s\n", uid, password, filename, fsize, label);
 
     if (send_receive_udp(fd, dsip, dsport, msg, response, sizeof(response)) == 0) {
-        if (strncmp(response, "RPB OK", 6) == 0) {
+        if (strcmp(response, "RPB OK\n") == 0) {
             printf("Successful publication.\n");
-        } else if (strncmp(response, "RPB NLG", 7) == 0) {
+        } else if (strcmp(response, "RPB NLG\n") == 0) {
             printf("User not logged in.\n");
-        } else if (strncmp(response, "RPB UNR", 7) == 0) {
+        } else if (strcmp(response, "RPB UNR\n") == 0) {
             printf("User not registered.\n");
-        } else if (strncmp(response, "RPB WRP", 7) == 0) {
+        } else if (strcmp(response, "RPB WRP\n") == 0) {
             printf("Incorrect password.\n");
-        } else if (strncmp(response, "RPB NOK", 7) == 0) {
+        } else if (strcmp(response, "RPB NOK\n") == 0) {
             printf("Unsuccessful publication.\n");
-        } else if (strncmp(response, "RPB ERR", 7) == 0) {
+        } else if (strcmp(response, "RPB ERR\n") == 0) {
             printf("Syntax error in publish.\n");
             printf("Usage: publish <filename> <label>\n");
         }
@@ -197,17 +209,17 @@ void handle_remove(const char *input, const char *uid, const char *password, cha
     snprintf(msg, sizeof(msg), "REM %s %s %s\n", uid, password, filename);
 
     if (send_receive_udp(fd, dsip, dsport, msg, response, sizeof(response)) == 0) {
-        if (strncmp(response, "RRM OK", 6) == 0) {
+        if (strcmp(response, "RRM OK\n") == 0) {
             printf("Successful removal.\n");
-        } else if (strncmp(response, "RRM NLG", 7) == 0) {
+        } else if (strcmp(response, "RRM NLG\n") == 0) {
             printf("User not logged in.\n");
-        } else if (strncmp(response, "RRM UNR", 7) == 0) {
+        } else if (strcmp(response, "RRM UNR\n") == 0) {
             printf("User not registered.\n");
-        } else if (strncmp(response, "RRM WRP", 7) == 0) {
+        } else if (strcmp(response, "RRM WRP\n") == 0) {
             printf("Incorrect password.\n");
-        } else if (strncmp(response, "RRM NOK", 7) == 0) {
+        } else if (strcmp(response, "RRM NOK\n") == 0) {
             printf("Resource was not published by this user.\n");
-        } else if (strncmp(response, "RRM ERR", 7) == 0) {
+        } else if (strcmp(response, "RRM ERR\n") == 0) {
             printf("Syntax error in remove.\n");
             printf("Usage: remove <filename>\n");
         }
@@ -221,7 +233,7 @@ void handle_list(const char *dsip, const char *dsport, int *fd) {
     snprintf(msg, sizeof(msg), "LST\n");
 
     if (send_receive_udp(fd, dsip, dsport, msg, response, sizeof(response)) == 0) {
-        if (strncmp(response, "RLS OK", 6) == 0) {
+        if (strncmp(response, "RLS OK ", 7) == 0) {
             printf("List of resources:\n");
 
             char *resources = response + 7;
@@ -233,9 +245,9 @@ void handle_list(const char *dsip, const char *dsport, int *fd) {
                 token = strtok(NULL, " \n");
                 i++;
             }
-        } else if (strncmp(response, "RLS NOK", 7) == 0) {
+        } else if (strcmp(response, "RLS NOK\n") == 0) {
             printf("No resources available.\n");
-        } else if (strncmp(response, "RLS ERR", 7) == 0) {
+        } else if (strcmp(response, "RLS ERR\n") == 0) {
             printf("Syntax error in list.\n");
             printf("Usage: list\n");
         }
@@ -244,7 +256,7 @@ void handle_list(const char *dsip, const char *dsport, int *fd) {
 
 void handle_versions(const char *input, char *filename, const char *dsip, const char *dsport, char *uid_peer) {
     char msg[512];
-    char response[1024];
+    char response[8192];
     char extra[2];
 
     uid_peer[0] = '\0';
@@ -262,7 +274,7 @@ void handle_versions(const char *input, char *filename, const char *dsip, const 
     snprintf(msg, sizeof(msg), "VRS %s\n", filename);
 
     if (send_receive_tcp(dsip, dsport, msg, response, sizeof(response)) == 0) {
-        if (strncmp(response, "RVR OK", 6) == 0) {
+        if (strncmp(response, "RVR OK ", 7) == 0) {
             char *versions = response + 7;
             char *token = strtok(versions, " \n");
 
@@ -302,9 +314,9 @@ void handle_versions(const char *input, char *filename, const char *dsip, const 
             else{
                 printf("No peer available for file %s.\n", filename);
             }
-        } else if (strncmp(response, "RVR NOK", 7) == 0) {
+        } else if (strcmp(response, "RVR NOK\n") == 0) {
             printf("No peer available for such resource: %s.\n", filename);
-        } else if (strncmp(response, "RVR ERR", 7) == 0) {
+        } else if (strcmp(response, "RVR ERR\n") == 0) {
             printf("Syntax error in versions.\n");
             printf("Usage: versions <filename>\n");
         }
@@ -326,7 +338,6 @@ void handle_get(const char *input, char *filename, const char *uid_peer, const c
         return;
     }
 
-    //TODO call versions function
     if (strlen(uid_peer) == 0) {
         printf("Please enter versions of the file %s command to get the peer UID.\n", filename);
         return;
@@ -335,7 +346,7 @@ void handle_get(const char *input, char *filename, const char *uid_peer, const c
     snprintf(msg, sizeof(msg), "WHR %s %s\n", filename, uid_peer);
 
     if(send_receive_udp(fd, dsip, dsport, msg, response, sizeof(response)) == 0) {
-        if (strncmp(response, "RWH OK", 6) == 0) {
+        if (strncmp(response, "RWH OK ", 7) == 0) {
             char *peer_ip = strtok(response + 7, " \n");
             char *peer_port = strtok(NULL, " \n");
 
@@ -346,8 +357,6 @@ void handle_get(const char *input, char *filename, const char *uid_peer, const c
 
                 long file_size = 0;
                 
-                // if (send_receive_tcp_peer(peer_ip, peer_port, msg, response, sizeof(response), filename, &file_size) == 0) {
-                // Erro: connect (ao servidor)
                 if (download_file(peer_ip, peer_port, filename, &file_size) == 0) {
                     printf("File downloaded successfully: %s (%ld bytes)\n", filename, file_size);
                 } else {
@@ -357,9 +366,9 @@ void handle_get(const char *input, char *filename, const char *uid_peer, const c
             } else {
                 printf("No peer available for such resource: %s.\n", filename);
             }
-        } else if (strncmp(response, "RWH NOK", 7) == 0) {
+        } else if (strcmp(response, "RWH NOK\n") == 0) {
             printf("No peer or resource available.\n");
-        } else if (strncmp(response, "RWH ERR", 7) == 0) {
+        } else if (strcmp(response, "RWH ERR\n") == 0) {
             printf("Syntax error in get.\n");
             printf("Usage: get <filename>\n");
         }

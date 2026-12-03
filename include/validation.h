@@ -1,6 +1,8 @@
 #ifndef VALIDATION_H
 #define VALIDATION_H
 
+int valid_port(const char *port);
+
 int valid_uid(const char *uid);
 
 int valid_password(const char *password);

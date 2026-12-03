@@ -15,19 +15,37 @@ int main(int argc, char *argv[]) {
     while ((opt = getopt(argc, argv, "m:n:p:")) != -1) {
         switch (opt) {
             case 'm':
+                if (!valid_port(optarg)) {
+                    fprintf(stderr, "Erro: O argumento -m <peerport> deve ser um número de porta válido (1-65535).\n");
+                    exit(1);
+                }
                 strncpy(tcpport, optarg, sizeof(tcpport) - 1);
                 tcpport[sizeof(tcpport) - 1] = '\0';
                 break;
             case 'n':
+                if (strlen(optarg) >= sizeof(dsip)) {
+                    fprintf(stderr, "DSIP argument is too long.\n");
+                    exit(1);
+                }
                 strncpy(dsip, optarg, sizeof(dsip) - 1);
                 break;
             case 'p':
+                if (strlen(optarg) >= sizeof(dsip)) {
+                    fprintf(stderr, "DSIP argument is too long.\n");
+                    exit(1);
+                }
                 strncpy(dsport, optarg, sizeof(dsport) - 1);
                 break;
             default:
                 fprintf(stderr, "Uso: %s -m peerport [-n DSIP] [-p DSport]\n", argv[0]);
                 exit(1);
         }
+    }
+
+    if (optind < argc) {
+        fprintf(stderr, "Erro: Argumentos extra não permitidos.\n");
+        fprintf(stderr, "Uso: %s -m peerport [-n DSIP] [-p DSport]\n", argv[0]);
+        exit(1);
     }
 
     if (strlen(tcpport) == 0) {
@@ -44,6 +62,8 @@ int main(int argc, char *argv[]) {
     char label[21];
     int session_state = LOGGED_OUT;
     int fd;
+
+    signal(SIGPIPE, SIG_IGN);
 
     fd = open_udp_socket();
 
