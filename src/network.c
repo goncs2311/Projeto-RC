@@ -91,11 +91,6 @@ int read_line(int fd, char *buf, size_t size) {
         }
 
         if (n_read == 0) {
-            if (total > 0) {
-                buf[total] = '\0';
-                return (int)total;
-            }
-
             errno = ECONNRESET;
             return -1;
         }
